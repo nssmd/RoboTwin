@@ -132,7 +132,12 @@ try:
                 joint_names=self.active_joints_name,
             )
             # plan
-            plan_config = MotionGenPlanConfig(max_attempts=10)
+            plan_config = MotionGenPlanConfig(
+                max_attempts=4,            # was 10 — bound retries on an infeasible goal
+                timeout=8.0,               # hard between-attempt wall clock
+                enable_graph_attempt=None, # never fall into unbounded PRMStar graph search
+                ik_fail_return=1,          # IK infeasible once → return immediately, don't burn attempts
+            )
             if constraint_pose is not None:
                 pose_cost_metric = PoseCostMetric(
                     hold_partial_pose=True,
@@ -140,6 +145,10 @@ try:
                 )
                 plan_config.pose_cost_metric = pose_cost_metric
 
+            # Clear the warm-start / graph buffer that drifts toward the last
+            # target across calls — left uncleared it degrades into a 300s spin
+            # (cheap: reset_seed=False keeps the IK seed, just clears buffers).
+            self.motion_gen.reset(reset_seed=False)
             result = self.motion_gen.plan_single(start_joint_states, goal_pose_of_ee, plan_config)
 
             # output
@@ -217,7 +226,12 @@ try:
             joint_angles_cuda = torch.cat([joint_angles_cuda] * num_poses, dim=0)
             start_joint_states = JointState.from_position(joint_angles_cuda, joint_names=self.active_joints_name)
             # plan
-            plan_config = MotionGenPlanConfig(max_attempts=10)
+            plan_config = MotionGenPlanConfig(
+                max_attempts=4,            # was 10 — bound retries on an infeasible goal
+                timeout=8.0,               # hard between-attempt wall clock
+                enable_graph_attempt=None, # never fall into unbounded PRMStar graph search
+                ik_fail_return=1,          # IK infeasible once → return immediately, don't burn attempts
+            )
             if constraint_pose is not None:
                 pose_cost_metric = PoseCostMetric(
                     hold_partial_pose=True,
@@ -226,6 +240,7 @@ try:
                 plan_config.pose_cost_metric = pose_cost_metric
 
             try:
+                self.motion_gen_batch.reset(reset_seed=False)  # clear drifted warm-start (see plan_path)
                 result = self.motion_gen_batch.plan_batch(start_joint_states, goal_pose_of_ee, plan_config)
             except Exception as e:
                 return {"status": ["Failure" for i in range(10)]}
