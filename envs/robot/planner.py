@@ -135,7 +135,7 @@ try:
             plan_config = MotionGenPlanConfig(
                 max_attempts=4,            # was 10 — bound retries on an infeasible goal
                 timeout=8.0,               # hard between-attempt wall clock
-                enable_graph_attempt=None, # never fall into unbounded PRMStar graph search
+                enable_graph_attempt=2,    # graph from attempt 2 (PRMStar is max_nodes-bounded; helps feasible-tricky grasps) — capped by max_attempts=4 so no 300s pile-up
                 ik_fail_return=1,          # IK infeasible once → return immediately, don't burn attempts
             )
             if constraint_pose is not None:
@@ -229,7 +229,7 @@ try:
             plan_config = MotionGenPlanConfig(
                 max_attempts=4,            # was 10 — bound retries on an infeasible goal
                 timeout=8.0,               # hard between-attempt wall clock
-                enable_graph_attempt=None, # never fall into unbounded PRMStar graph search
+                enable_graph_attempt=2,    # graph from attempt 2 (PRMStar is max_nodes-bounded; helps feasible-tricky grasps) — capped by max_attempts=4 so no 300s pile-up
                 ik_fail_return=1,          # IK infeasible once → return immediately, don't burn attempts
             )
             if constraint_pose is not None:
